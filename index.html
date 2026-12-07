@@ -124,7 +124,7 @@ function mount(el) {
       head.rotation.x = 0.4 * sd + Math.sin(t * 2) * 0.03 * (1 - sd);
       head.rotation.z = Math.sin(t * 1.4) * 0.04 + Math.sin(t * 9) * 0.06 * h;
       arms.forEach(g => { const s = g.userData.s; g.rotation.z = s * (0.28 + 1.75 * h + Math.sin(t * 9) * 0.3 * h - 0.16 * sd); });
-      ears.forEach(e => { const s = e.userData.s; e.rotation.z = -s * 0.6 * sd + s * 0.1 * h; });
+      ears.forEach(e => { const s = e.userData.s; e.rotation.z = -s * 1.05 * sd + s * 0.1 * h; e.rotation.x = 0.35 * sd; e.position.y = 0.48 - 0.1 * sd; });
       brows.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.rotation.z = -s * 0.5 * sd + s * 0.18 * h; b.position.y = 0.36 + 0.05 * h - 0.02 * sd; });
       mouth.scale.set(0.1 + 0.09 * h - 0.03 * sd, 0.045 + 0.05 * h - 0.015 * sd, 0.04);
       tail.rotation.y = Math.sin(t * (2.2 + 6 * h)) * (0.18 + 0.3 * h) * (1 - sd);
