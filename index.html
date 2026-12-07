@@ -247,35 +247,24 @@ window.__lwFlyby = function () {
   try {
     if (flyActive) return;
     const el = document.createElement('div');
-    el.style.cssText = 'position:fixed;top:10%;left:50%;transform:translateX(-50%);width:320px;height:224px;z-index:10002;pointer-events:none';
+    el.style.cssText = 'position:fixed;top:7%;left:0;width:170px;z-index:10005;pointer-events:none;will-change:transform';
+    const img = document.createElement('img');
+    img.src = 'draguito-fly.webp'; img.alt = 'Draguito';
+    img.style.cssText = 'width:100%;display:block;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))';
+    img.onerror = function () { el.innerHTML = '<div style="font-size:110px;line-height:1;text-align:center">🐉</div>'; };
+    el.appendChild(img);
     document.body.appendChild(el);
-    const W = 320, H = 224;
-    const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, W / H, 0.1, 100);
-    camera.position.set(0, 1.7, 6.4); camera.lookAt(0, 1.25, 0);
-    const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H);
-    renderer.domElement.style.cssText = 'display:block;margin:auto';
-    el.appendChild(renderer.domElement);
-    scene.add(new T.HemisphereLight(0xfff5e5, 0x687d9c, 2.4));
-    const key = new T.DirectionalLight(0xffe3b8, 3); key.position.set(-3, 6, 4); scene.add(key);
-    const ch = buildChar(1); const A = ch.A; A.scale.setScalar(0.92); A.rotation.y = 0.35; scene.add(A);
     flyActive = { el };
-    const start = performance.now();
-    (function frame(now) {
-      if (!flyActive || flyActive.el !== el) return;
-      const t = (now - start) / 1000, dur = 4.4;
-      if (t > dur || !el.isConnected) { try { renderer.dispose(); } catch (e) {} el.remove(); if (flyActive && flyActive.el === el) flyActive = null; return; }
-      const p = t / dur;
-      A.position.x = -3.1 + p * 6.2;
-      A.position.y = 0.2 + Math.sin(p * Math.PI * 3) * 0.3;
-      A.rotation.z = Math.sin(p * Math.PI * 3) * 0.09;
-      if (ch.wings) ch.wings.forEach(w => { w.rotation.z = w.userData.s * (0.5 + Math.sin(t * 16) * 0.5); });
-      ch.arms.forEach(g => { const s = g.userData.s; g.rotation.z = s * (1.5 + Math.sin(t * 9) * 0.25); });
-      const blink = (t % 3.1) > 2.94 ? 0.12 : 1;
-      ch.eyes.forEach(e => { const b = e.userData.bs || 1; e.scale.set(b, b * blink, b); });
-      renderer.render(scene, camera);
-      requestAnimationFrame(frame);
-    })(start);
+    const anim = el.animate([
+      { transform: 'translate(-190px,0) rotate(-4deg)' },
+      { transform: 'translate(28vw,-26px) rotate(3deg)', offset: 0.28 },
+      { transform: 'translate(55vw,4px) rotate(-3deg)', offset: 0.55 },
+      { transform: 'translate(82vw,-22px) rotate(3deg)', offset: 0.8 },
+      { transform: 'translate(112vw,0) rotate(-2deg)' }
+    ], { duration: 4200, easing: 'ease-in-out' });
+    const done = function () { el.remove(); if (flyActive && flyActive.el === el) flyActive = null; };
+    anim.onfinish = done; anim.oncancel = done;
+    setTimeout(done, 5200);
   } catch (e) {}
 };
 function mountAny(el) { if (!el) return; if (el.classList.contains('lw-adv3d')) mountAdv(el); else mount(el); }
@@ -288,7 +277,7 @@ function academySpeak(){const u=new SpeechSynthesisUtterance(academyCurrent[acad
 function academyNext(){if(academyRound>=5){app.innerHTML=hero('ACADEMY','⭐ '+academyScore+' / 5','Practice complete','🏆')+'<button onclick="academy()">Academy</button>';return}academyRound++;const t=academyTopics[academyTopic],bank=academyRows.slice(t[2],t[3]);academyCurrent=shuffle(bank)[0];const src=academyLangs.indexOf(ui),dst=academyLangs.indexOf(lang),correct=academyCurrent[dst];const options=shuffle([correct,...shuffle([...new Set(academyRows.map(r=>r[dst]).filter(x=>x!==correct))]).slice(0,3)]);app.innerHTML=hero('ACADEMY',ui==='es-MX'?t[1]:t[0],academyRound+' / 5 · '+academyScore+' ✓','🎓')+lwMascot()+'<div class="panel"><h2>'+esc(academyTopic===4?'🎧 Listen / Escucha':academyCurrent[src])+'</h2><button onclick="academySpeak()">🔊 Audio</button><div id="academy-options">'+(academyTopic===5?'<input id="academy-input" placeholder="Type or dictate / Escribe o dicta"><button onclick="academyAnswer(document.getElementById(\'academy-input\').value)">Check</button>':options.map(x=>'<button onclick="academyAnswer(this.textContent)">'+esc(x)+'</button>').join(''))+'</div><p id="academy-feedback"></p><button id="academy-next" hidden onclick="academyNext()">Next / Siguiente →</button></div><button class="back" onclick="academy()">← Academy</button>';if(academyTopic===4)academySpeak()}
 function academyAnswer(value){if(!document.getElementById('academy-next').hidden)return;const correct=academyCurrent[academyLangs.indexOf(lang)],ok=value.trim().toLowerCase()===correct.toLowerCase();if(ok)academyScore++;rememberPractice(academyCurrent,ok);lwReact(ok);document.getElementById('academy-feedback').textContent=(ok?'✓ ':'✗ ')+correct;document.getElementById('academy-next').hidden=false}
 </script><style>.academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.academy-grid button{min-height:86px;background:linear-gradient(135deg,#e8f7ff,#d9f3df);color:#193a46;border:1px solid #a9cdd1;font-weight:800;border-radius:18px}.academy-entry{width:100%;margin:12px 0;background:linear-gradient(120deg,#245c79,#267a65)!important;color:white!important}</style><script>function menu(){menuBase();app.insertAdjacentHTML('afterbegin',premiumHub())}
-function premiumHub(){const es=ui==='es-MX';return '<section class="premium-hub"><div class="premium-kicker">DRAGUITO · V22.1</div><h1>'+(es?'Tu próxima aventura':'Your next adventure')+'</h1><p>'+nativeNames[ui]+' → '+nativeNames[lang]+' · ⭐ '+points()+' XP</p><div class="premium-grid">'+[[es?'Aprender':'Learn','📚','academy()',es?'Palabras y gramática':'Words & grammar'],[es?'Jugar':'Play','🎮','document.querySelector(\' .premium-hub\'.trim()).nextElementSibling.scrollIntoView({behavior:\'smooth\'})',es?'Juegos y aventuras':'Games & adventures'],[es?'Hablar':'Speak','🎙️','academyStart(5)',es?'Practica tu voz':'Speaking practice'],[es?'Explorar':'Explore','🌎','academyStart(3)',es?'Frases cotidianas':'Everyday phrases'],[es?'Progreso':'Progress','🏆','premiumProgress()',es?'Tu experiencia':'Your experience']].map(x=>'<button onclick="'+x[2]+'"><span>'+x[1]+'</span><strong>'+x[0]+'</strong><small>'+x[3]+'</small></button>').join('')+'</div></section>'}
+function premiumHub(){const es=ui==='es-MX';return '<section class="premium-hub"><div class="premium-kicker">DRAGUITO · V22.2</div><h1>'+(es?'Tu próxima aventura':'Your next adventure')+'</h1><p>'+nativeNames[ui]+' → '+nativeNames[lang]+' · ⭐ '+points()+' XP</p><div class="premium-grid">'+[[es?'Aprender':'Learn','📚','academy()',es?'Palabras y gramática':'Words & grammar'],[es?'Jugar':'Play','🎮','document.querySelector(\' .premium-hub\'.trim()).nextElementSibling.scrollIntoView({behavior:\'smooth\'})',es?'Juegos y aventuras':'Games & adventures'],[es?'Hablar':'Speak','🎙️','academyStart(5)',es?'Practica tu voz':'Speaking practice'],[es?'Explorar':'Explore','🌎','academyStart(3)',es?'Frases cotidianas':'Everyday phrases'],[es?'Progreso':'Progress','🏆','premiumProgress()',es?'Tu experiencia':'Your experience']].map(x=>'<button onclick="'+x[2]+'"><span>'+x[1]+'</span><strong>'+x[0]+'</strong><small>'+x[3]+'</small></button>').join('')+'</div></section>'}
 function premiumProgress(){const xp=points(),es=ui==='es-MX';app.innerHTML=hero('DRAGUITO',es?'Tu progreso':'Your progress','⭐ '+xp+' XP','🏆')+'<div class="panel"><h2>'+(es?'Nivel de experiencia':'Experience level')+' '+(1+Math.floor(xp/100))+'</h2><progress max="100" value="'+xp%100+'"></progress><p>'+xp%100+' / 100 XP</p><p>'+(es?'Continúa practicando para ganar experiencia.':'Keep practicing to earn experience.')+'</p></div><button onclick="menu()">← '+tr(5)+'</button>'}</script><style>.premium-hub{padding:22px 16px;border-radius:26px;color:white;background:radial-gradient(ellipse at 90% 0%,#458c9b,transparent 60%),linear-gradient(145deg,#142d4b,#24695e);margin-bottom:18px;box-shadow:0 10px 30px #142d4b33}.premium-hub h1{font-size:28px;margin:8px 0;color:white}.premium-kicker{font-size:10px;letter-spacing:2px;color:#c7e7dc}.premium-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.premium-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:#ffffffed;color:#173b49;border:0;border-radius:17px;padding:14px;min-height:100px;text-align:left}.premium-grid button:last-child{grid-column:1/-1;min-height:80px}.premium-grid span{font-size:28px}.premium-grid strong{font-size:18px}.premium-grid small{font-size:12px;font-weight:400}</style><script>
 function reviewKey(){return 'lw-review-'+mode+'-'+ui+'-'+lang}
 function reviewData(){try{return JSON.parse(localStorage.getItem(reviewKey())||'{}')}catch{return {}}}
