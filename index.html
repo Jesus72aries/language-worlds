@@ -36,25 +36,109 @@ const homeMarkup=app.innerHTML;function home(){document.body.className='';app.cl
 function next(){const gameLabel=activeGames.find(([k])=>k===game)?.[1]||'🎮 Challenge';const [icon,...name]=gameLabel.split(' ');if(round>=5){app.innerHTML=hero(mode==='kids'?tr(2):tr(3),tr(11),`${score} / 5 ${ex(6)} · ⭐ ${points()} XP · ${tr(14)} ${1+Math.floor(points()/100)}`,'🏆')+`<button class="primary" onclick="menu()">${tr(12)}</button>`;return}round++;locked=false;idx=shuffle(pool())[0];let word=packs[lang][idx],en=packs[ui][idx];app.innerHTML=`<button class="back" onclick="menu()">← ${tr(5)}</button>${hero(mode==='kids'?tr(2):tr(3),name.join(' '),ex(5)+' · '+nativeNames[ui]+' → '+nativeNames[lang],icon)}<div class="round-hud"><span>${tr(10)} ${round} / 5</span><span>✓ ${score} ${ex(6)}</span><span>⭐ ${points()} XP</span></div><progress aria-label="${ex(7)}" max="5" value="${round-1}"></progress><div class="panel" id="question"></div><p id="feedback" role="status"></p><button class="primary" id="next" onclick="next()" hidden>${tr(9)} →</button>`;let q=document.getElementById('question');q.insertAdjacentHTML('beforebegin',lwMascot());if(['roulette','blackjack','jackpot'].includes(game)){casino(q);return}if(game==='memory'){memory(q);return}if(game==='cards'){q.innerHTML=`<div class="big">${icons[idx-1]||'🌍'}</div><h2>${esc(word)}</h2><p>${esc(en)}</p><button onclick="speak()">🔊 ${tr(15)}</button><button onclick="answer(true)">${ex(14)}</button>`;return}if(game==='spell'||game==='sentence'||game==='puzzle'){q.innerHTML=`<h2>${esc(en)}</h2><p>${game==='sentence'?ex(11):ex(12)}</p><input id="typed" autocomplete="off" aria-label="${ex(13)}"><button onclick="checkTyped()">${tr(16)}</button>`;if(game==='sentence'){q.innerHTML+=shuffle(word.split(' ')).map((w,i)=>`<button data-word="${esc(w)}" onclick="addWord(this)">${esc(w)}</button>`).join('')}return}let choices=shuffle([idx,...shuffle(pool().filter(i=>i!==idx)).slice(0,3)]);q.innerHTML=`<h2${['picture','space','island'].includes(game)?' class="picture-prompt"':''}>${game==='listen'?ex(9):['picture','space','island'].includes(game)?(icons[idx-1]||esc(en)):esc(en)}</h2>${game==='listen'?`<button onclick="speak()">🔊 ${ex(10)}</button>`:''}<div class="grid">${choices.map(i=>`<button onclick="this.dataset.selected=1;answer(${i===idx})">${esc(game==='listen'?packs[ui][i]:packs[lang][i])}</button>`).join('')}</div>`}function addWord(b){let t=document.getElementById('typed');t.value+=(t.value?' ':'')+b.dataset.word;b.disabled=true}function norm(s){return s.trim().toLocaleLowerCase().normalize('NFC').replace(/[¿?¡!.,]/g,'').replace(/\s+/g,' ')}function checkTyped(){answer(norm(document.getElementById('typed').value)===norm(packs[lang][idx]))}function award(n){let total=points()+n;fallbackXP[mode+lang]=total;try{localStorage.setItem(mode+lang,total)}catch(e){}}function answer(ok){if(locked)return;locked=true;lwReact(ok);if(ok){score++;streak++;award(10+(streak===5?50:0)+(round===5?100:0)+(round===5&&score===5?200:0))}else{streak=0;if(round===5){award(100)}}document.getElementById('feedback').dataset.result=ok?'correct':'retry';document.getElementById('feedback').textContent=(ok?'⭐ '+tr(7)+' +10 XP. ':ex(8)+' ')+packs[lang][idx];document.getElementById('next').hidden=false;document.querySelectorAll('#question button').forEach(b=>b.disabled=true)}function casino(q){let choices=shuffle([idx,...shuffle(pool().filter(i=>i!==idx)).slice(0,3)]);const gameName=activeGames.find(([key])=>key===game)[1].split(' ').slice(1).join(' ');let target=packs[ui][idx];q.innerHTML=`<div class="casino"><small>${ex(22)}</small><h2>${gameName}</h2><div class="big">${game==='roulette'?'🎡':game==='blackjack'?'🃏':'🎰'}</div><p>${game==='blackjack'?ex(23):game==='jackpot'?ex(24):ex(25)}</p><button id="reveal">${game==='roulette'?ex(26):game==='blackjack'?ex(27):ex(28)}</button><div id="reels"></div></div>`;document.getElementById('reveal').onclick=()=>{document.getElementById('reveal').disabled=true;document.getElementById('reels').innerHTML=`<h2>${esc(target)}</h2>${game==='blackjack'?`<p>${ex(29)}: ${Math.min(score*7,21)} / 21</p>`:game==='jackpot'?'<p>🎰 ◇ · ◇ · ?</p>':''}<div class="grid">${choices.map(i=>`<button onclick="this.dataset.selected=1;answer(${i===idx})">${esc(packs[lang][i])}</button>`).join('')}</div>`}}function memory(q){let ids=shuffle(pool()).slice(0,3),cards=shuffle(ids.flatMap(i=>[{i,t:packs[lang][i]},{i,t:packs[ui][i]}]));let open=[],matched=0,busy=false;q.innerHTML=`<h2>${ex(15)}</h2><div class="grid" id="mem"></div>`;cards.forEach((c,n)=>{let b=document.createElement('button');b.textContent='?';document.getElementById('mem').append(b);b.onclick=()=>{if(busy||b.disabled||open.some(x=>x.n===n))return;b.textContent=c.t;open.push({n,c,b});if(open.length===2){busy=true;let [a,z]=open;if(a.c.i===z.c.i){a.b.disabled=z.b.disabled=true;matched++;open=[];busy=false;if(matched===3)answer(true)}else setTimeout(()=>{a.b.textContent=z.b.textContent='?';open=[];busy=false},700)}}})}
 applyUI();home();
 </script><script type="module">
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-let active=null;
-function mount(el){if(active){active.renderer.dispose();active.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});active=null}if(!el)return;try{
-const kind=el.dataset.scene==='space'?1:Number(el.dataset.scene)||0;
-const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,2,0.1,100);camera.position.set(0,2.4,7);camera.lookAt(0,1.4,0);
-const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(Math.min(el.clientWidth-16,600),300);camera.aspect=(Math.min(el.clientWidth-16,600))/300;camera.updateProjectionMatrix();renderer.shadowMap.enabled=true;renderer.domElement.style.cssText='display:block;margin:auto;max-width:100%;border-radius:16px';el.prepend(renderer.domElement);el.querySelector('svg').style.display='none';
-scene.add(new T.HemisphereLight(0xfff5e5,0x687d9c,2.3));const light=new T.DirectionalLight(0xffe3b8,3);light.position.set(-3,6,4);scene.add(light);
-const animal=new T.Group();scene.add(animal);const colors=[0xe8782c,0x68b96c,0xeab54b,0xf8f5ef],color=colors[kind]||colors[0],dark=kind===3?0x282b36:kind===2?0x9b5427:color;
-function ball(parent,c,x,y,z,sx,sy,sz){const m=new T.Mesh(new T.SphereGeometry(1,32,24),new T.MeshStandardMaterial({color:c,roughness:.76}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m}
-function cone(parent,c,x,y,z,r,h,rot){const m=new T.Mesh(new T.ConeGeometry(r,h,32),new T.MeshStandardMaterial({color:c,roughness:.7}));m.position.set(x,y,z);m.rotation.z=rot;parent.add(m);return m}
-ball(animal,color,0,.8,0,.55,.68,.42);ball(animal,0xffe6c3,0,.77,.35,.36,.43,.15);const head=new T.Group();head.position.y=1.65;animal.add(head);if(kind===2)ball(head,dark,0,0,-.1,.87,.83,.55);ball(head,color,0,0,0,.68,.62,.52);
-for(const sign of [-1,1]){if(kind<2){cone(head,color,sign*.49,.58,0,.26,.69,-sign*.25);cone(head,kind===1?0xffd477:0xf9b9a1,sign*.49,.57,.12,.13,.39,-sign*.25)}else{ball(head,dark,sign*.54,.46,0,.25,.25,.19);ball(head,0xe6a58b,sign*.54,.46,.14,.13,.13,.07)}if(kind===3)ball(head,dark,sign*.27,.07,.43,.23,.27,.11);ball(head,0xffffff,sign*.25,.08,.48,.19,.23,.12);ball(head,0x3b271d,sign*.25,.07,.58,.105,.14,.07);ball(head,0xffffff,sign*.25-.035,.12,.64,.038,.045,.025);ball(animal,dark,sign*.31,.2,.23,.27,.22,.34)}
-ball(head,0xffe7c9,0,-.23,.43,.38,.24,.22);ball(head,0x30242b,0,-.12,.63,.12,.075,.075);const mouth=ball(head,0x572e35,0,-.29,.63,.13,.055,.035);const tear=ball(head,0x49bfff,.35,-.17,.59,.055,.11,.04);tear.visible=false;
-const arms=[-1,1].map(sign=>{let g=new T.Group();g.position.set(sign*.48,1.05,0);animal.add(g);ball(g,dark,0,-.23,.1,.19,.35,.2);g.rotation.z=sign*.3;return g});if(kind===1){for(const sign of [-1,1]){let w=ball(animal,0x44946c,sign*.65,1,-.25,.48,.55,.12);w.rotation.z=sign*.5}}else if(kind===0){let tail=ball(animal,color,.65,.65,-.35,.25,.65,.25);tail.rotation.z=-.8;ball(animal,0xffe7c9,.91,.92,-.35,.2,.22,.2)}
-const ground=new T.Mesh(new T.CircleGeometry(2.7,64),new T.MeshStandardMaterial({color:kind===2?0xc69a50:kind===1?0x7774a3:0x72a65c,roughness:1}));ground.rotation.x=-Math.PI/2;scene.add(ground);
-for(let i=0;i<7;i++){let x=(i-3)*.9,z=-1.8-(i%2)*.4;if(el.dataset.scene==='space'){ball(scene,[0xbfa2f2,0xf2b574,0x78cce4][i%3],x,1.8+(i%3)*.4,z,.22,.22,.22)}else{cone(scene,kind===2?0xb9a05e:0x4d865d,x,.65,z,.48,1.5,0);ball(scene,0x795b3c,x,.2,z,.1,.4,.1)}}
-active={renderer,scene,el};const state=active;const start=performance.now();function frame(now){if(active!==state||!el.isConnected){if(active===state){renderer.dispose();active=null}return}const t=(now-start)/1000,happy=el.classList.contains('happy'),sad=el.classList.contains('sad');animal.position.y=happy?Math.abs(Math.sin(t*8))*.38:Math.sin(t*2)*.07;animal.rotation.y=happy?Math.sin(t*5)*.24:Math.sin(t*.9)*.22;head.rotation.x=sad?.28:Math.sin(t*2)*.035;tear.visible=sad;mouth.scale.y=happy?.13:sad?.025:.055;arms.forEach((g,i)=>{g.rotation.z=(i?1:-1)*(happy?1.15+Math.sin(t*13)*.55:.3)});renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
-}catch(e){console.warn('3D fallback',e)}}
-new MutationObserver(()=>{const el=document.getElementById('lw-mascot');if(el!==active?.el&&el&&!el.querySelector('canvas'))mount(el)}).observe(document.getElementById('app'),{childList:true,subtree:true});mount(document.getElementById('lw-mascot'));
+let T;
+try { T = await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js'); }
+catch (e) { T = await import('https://unpkg.com/three@0.160.1/build/three.module.js'); }
+let active = null;
+function mount(el) {
+  if (active) { try { active.renderer.dispose(); active.scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } catch (e) {} active = null; }
+  if (!el) return;
+  try {
+    const kind = el.dataset.scene === 'space' ? 1 : Number(el.dataset.scene) || 0;
+    const W = Math.min(el.clientWidth - 16, 620), H = 300;
+    const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, W / H, 0.1, 100);
+    camera.position.set(0, 2.6, 7.6); camera.lookAt(0, 1.45, 0);
+    const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.domElement.style.cssText = 'display:block;margin:auto;max-width:100%;border-radius:16px';
+    el.prepend(renderer.domElement);
+    el.querySelectorAll(':scope > svg:not(.lw-landscape)').forEach(s => s.style.display = 'none');
+    scene.add(new T.HemisphereLight(0xfff5e5, 0x687d9c, 2.2));
+    const key = new T.DirectionalLight(0xffe3b8, 3); key.position.set(-3, 6, 4); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -4; key.shadow.camera.right = 4; key.shadow.camera.top = 5; key.shadow.camera.bottom = -2;
+    scene.add(key);
+    const fill = new T.DirectionalLight(0xbcd7ff, 0.85); fill.position.set(4, 3, 5); scene.add(fill);
+    const M = (c, r) => new T.MeshStandardMaterial({ color: c, roughness: r == null ? 0.58 : r });
+    function ball(p, c, x, y, z, sx, sy, sz, mat) { const m = new T.Mesh(new T.SphereGeometry(1, 32, 24), mat || M(c)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; p.add(m); return m; }
+    function cone(p, c, x, y, z, r, h, rz) { const m = new T.Mesh(new T.ConeGeometry(r, h, 24), M(c)); m.position.set(x, y, z); if (rz) m.rotation.z = rz; m.castShadow = true; p.add(m); return m; }
+    const palettes = [
+      { body: 0xe8782c, dark: 0xc25e1d, cream: 0xffe6c3, ground: 0x72a65c },
+      { body: 0x68b96c, dark: 0x44946c, cream: 0xffe6c3, ground: 0x7774a3 },
+      { body: 0xeab54b, dark: 0x9b5427, cream: 0xffe6c3, ground: 0xc69a50 },
+      { body: 0xf8f5ef, dark: 0x282b36, cream: 0xffffff, ground: 0x72a65c }
+    ];
+    const P = palettes[kind] || palettes[0];
+    const A = new T.Group(); scene.add(A);
+    ball(A, P.dark, -0.28, 0.1, 0.18, 0.2, 0.11, 0.3); ball(A, P.dark, 0.28, 0.1, 0.18, 0.2, 0.11, 0.3);
+    const body = ball(A, P.body, 0, 0.84, 0, 0.58, 0.7, 0.45);
+    ball(A, P.cream, 0, 0.78, 0.3, 0.37, 0.46, 0.2);
+    if (kind === 1) { ball(A, P.cream, 0, 0.52, 0.4, 0.2, 0.13, 0.08); ball(A, P.cream, 0, 0.82, 0.43, 0.22, 0.14, 0.08); ball(A, P.cream, 0, 1.1, 0.4, 0.2, 0.12, 0.08); }
+    const tail = new T.Group(); tail.position.set(0, 0.72, -0.34); A.add(tail);
+    if (kind === 0) { const t = ball(tail, P.body, 0.34, 0.14, -0.12, 0.2, 0.52, 0.2); t.rotation.z = -0.7; ball(tail, 0xffffff, 0.56, 0.5, -0.12, 0.17, 0.2, 0.17); }
+    else if (kind === 1) { const t = ball(tail, P.body, 0.1, 0.02, -0.3, 0.16, 0.16, 0.5); cone(tail, P.dark, 0.1, 0.05, -0.72, 0.14, 0.34, 0); tail.children[1].rotation.x = Math.PI / 2; }
+    else if (kind === 3) { ball(tail, P.dark, 0, 0.05, -0.08, 0.16, 0.16, 0.16); }
+    else { const t = ball(tail, P.body, 0.3, 0.1, -0.1, 0.17, 0.42, 0.17); t.rotation.z = -0.6; }
+    const arms = [-1, 1].map(s => { const g = new T.Group(); g.position.set(s * 0.52, 1.14, 0.02); A.add(g); ball(g, kind === 3 ? P.dark : P.body, 0, -0.26, 0.04, 0.17, 0.32, 0.18); g.rotation.z = s * 0.28; g.userData.s = s; return g; });
+    const head = new T.Group(); head.position.y = 1.7; A.add(head);
+    if (kind === 3) ball(head, P.dark, 0, 0.02, -0.06, 0.7, 0.64, 0.5);
+    ball(head, P.body, 0, 0, 0, 0.68, 0.62, 0.54);
+    ball(head, P.cream, 0, -0.24, 0.4, 0.38, 0.25, 0.24);
+    ball(head, 0x30242b, 0, -0.13, 0.6, 0.085, 0.07, 0.06);
+    const mouth = ball(head, 0x572e35, 0, -0.3, 0.58, 0.1, 0.045, 0.04);
+    const cheekMat = new T.MeshStandardMaterial({ color: 0xff9d9d, roughness: 1, transparent: true, opacity: 0.55 });
+    ball(head, 0, -0.42, -0.14, 0.4, 0.13, 0.09, 0.06, cheekMat); ball(head, 0, 0.42, -0.14, 0.4, 0.13, 0.09, 0.06, cheekMat);
+    const eyes = [], brows = [], ears = [];
+    for (const s of [-1, 1]) {
+      if (kind === 3) ball(head, P.dark, s * 0.26, 0.09, 0.44, 0.21, 0.26, 0.1);
+      const eg = new T.Group(); eg.position.set(s * 0.25, 0.09, 0.47); head.add(eg);
+      ball(eg, 0xffffff, 0, 0, 0, 0.155, 0.185, 0.1);
+      ball(eg, 0x2b1c12, 0, -0.01, 0.09, 0.085, 0.11, 0.05);
+      ball(eg, 0xffffff, 0.035, 0.05, 0.13, 0.032, 0.032, 0.02);
+      eyes.push(eg);
+      const br = new T.Mesh(new T.BoxGeometry(0.2, 0.04, 0.03), M(0x4a3220)); br.position.set(s * 0.26, 0.36, 0.5); br.castShadow = true; head.add(br); brows.push(br);
+      const ear = new T.Group(); ear.position.set(s * 0.46, 0.48, 0); ear.userData.s = s; head.add(ear); ears.push(ear);
+      if (kind === 0) { cone(ear, P.body, 0, 0.22, 0, 0.24, 0.62, -s * 0.18); cone(ear, 0xf9b9a1, 0.02, 0.18, 0.1, 0.12, 0.34, -s * 0.18); }
+      else if (kind === 2) { ball(ear, P.body, 0, 0.2, 0, 0.27, 0.34, 0.14); ball(ear, 0xe6a58b, 0, 0.2, 0.09, 0.16, 0.24, 0.07); }
+      else if (kind === 3) { ball(ear, P.dark, 0, 0.14, 0, 0.24, 0.24, 0.16); }
+      else { cone(ear, 0xfff2cc, 0, 0.2, -0.04, 0.11, 0.36, -s * 0.3); ball(ear, P.dark, 0, -0.02, 0, 0.13, 0.13, 0.1); }
+    }
+    if (kind === 1) { for (const s of [-1, 1]) { const w = ball(A, P.dark, s * 0.62, 1.05, -0.28, 0.44, 0.52, 0.1); w.rotation.z = s * 0.5; } cone(head, P.dark, 0, 0.66, -0.05, 0.09, 0.26, 0); }
+    const tearMat = new T.MeshStandardMaterial({ color: 0x49bfff, roughness: 0.3, transparent: true, opacity: 0.95 });
+    const tears = [-1, 1].map(s => { const t = ball(head, 0, s * 0.33, -0.2, 0.52, 0.055, 0.11, 0.045, tearMat); t.visible = false; return t; });
+    const ground = new T.Mesh(new T.CircleGeometry(2.8, 48), M(P.ground, 1)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.95, z = -1.9 - (i % 2) * 0.5; if (el.dataset.scene === 'space') { ball(scene, [0xbfa2f2, 0xf2b574, 0x78cce4][i % 3], x, 1.9 + (i % 3) * 0.45, z, 0.22, 0.22, 0.22); } else { cone(scene, kind === 2 ? 0xb9a05e : 0x4d865d, x, 0.68, z, 0.46, 1.5, 0); ball(scene, 0x795b3c, x, 0.2, z, 0.09, 0.38, 0.09); } }
+    active = { renderer, scene, el };
+    const state = active, start = performance.now(); let last = start, h = 0, sd = 0;
+    function frame(now) {
+      if (active !== state || !el.isConnected) { if (active === state) { try { renderer.dispose(); } catch (e) {} active = null; } return; }
+      const dt = Math.min((now - last) / 1000, 0.05); last = now; const t = (now - start) / 1000;
+      const happy = el.classList.contains('happy'), sad = el.classList.contains('sad') && !happy;
+      h += ((happy ? 1 : 0) - h) * Math.min(1, dt * 7); sd += ((sad ? 1 : 0) - sd) * Math.min(1, dt * 5);
+      const blink = (t % 3.1) > 2.94 ? 0.12 : 1;
+      eyes.forEach(e => e.scale.y = blink);
+      A.position.y = Math.abs(Math.sin(t * 9)) * 0.34 * h + Math.sin(t * 2) * 0.05 * (1 - sd) - 0.1 * sd;
+      A.rotation.y = Math.sin(t * 0.9) * 0.2 * (1 - h);
+      A.rotation.z = Math.sin(t * 9) * 0.05 * h;
+      body.scale.y = 0.7 * (1 + Math.sin(t * 2.6) * 0.02) * (1 - 0.07 * sd) + Math.abs(Math.sin(t * 9)) * 0.03 * h;
+      head.rotation.x = 0.4 * sd + Math.sin(t * 2) * 0.03 * (1 - sd);
+      head.rotation.z = Math.sin(t * 1.4) * 0.04 + Math.sin(t * 9) * 0.06 * h;
+      arms.forEach(g => { const s = g.userData.s; g.rotation.z = s * (0.28 + 1.75 * h + Math.sin(t * 9) * 0.3 * h - 0.16 * sd); });
+      ears.forEach(e => { const s = e.userData.s; e.rotation.z = -s * 0.6 * sd + s * 0.1 * h; });
+      brows.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.rotation.z = -s * 0.5 * sd + s * 0.18 * h; b.position.y = 0.36 + 0.05 * h - 0.02 * sd; });
+      mouth.scale.set(0.1 + 0.09 * h - 0.03 * sd, 0.045 + 0.05 * h - 0.015 * sd, 0.04);
+      tail.rotation.y = Math.sin(t * (2.2 + 6 * h)) * (0.18 + 0.3 * h) * (1 - sd);
+      tail.rotation.x = 0.5 * sd;
+      tears.forEach((tr, i) => { const ph = (t * 0.9 + i * 0.5) % 1; tr.visible = sd > 0.25; tr.position.y = -0.2 - ph * 0.34 * sd; tr.material.opacity = 0.95 * (1 - ph) * Math.min(1, sd + 0.3); const sc = 0.8 + 0.5 * sd; tr.scale.set(0.055 * sc, 0.11 * sc, 0.045); });
+      renderer.render(scene, camera);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  } catch (e) { console.warn('3D fallback', e); }
+}
+new MutationObserver(() => { const el = document.getElementById('lw-mascot'); if (el !== active?.el && el && !el.querySelector('canvas')) mount(el); }).observe(document.getElementById('app'), { childList: true, subtree: true });
+mount(document.getElementById('lw-mascot'));
+
 </script><script>
 const academyRows=[["eat","comer","manger","mangiare","essen","comer"],["drink","beber","boire","bere","trinken","beber"],["speak","hablar","parler","parlare","sprechen","falar"],["learn","aprender","apprendre","imparare","lernen","aprender"],["work","trabajar","travailler","lavorare","arbeiten","trabalhar"],["sleep","dormir","dormir","dormire","schlafen","dormir"],["read","leer","lire","leggere","lesen","ler"],["write","escribir","écrire","scrivere","schreiben","escrever"],["go","ir","aller","andare","gehen","ir"],["come","venir","venir","venire","kommen","vir"],["I eat","Yo como","Je mange","Io mangio","Ich esse","Eu como"],["I ate","Yo comí","J’ai mangé","Ho mangiato","Ich habe gegessen","Eu comi"],["I will eat","Yo comeré","Je mangerai","Mangerò","Ich werde essen","Eu comerei"],["I am learning","Estoy aprendiendo","J’apprends","Sto imparando","Ich lerne gerade","Estou aprendendo"],["We speak English","Hablamos inglés","Nous parlons anglais","Parliamo inglese","Wir sprechen Englisch","Falamos inglês"],["Can you help me?","¿Puedes ayudarme?","Peux-tu m’aider ?","Puoi aiutarmi?","Kannst du mir helfen?","Você pode me ajudar?"],["I live here","Vivo aquí","J’habite ici","Abito qui","Ich wohne hier","Moro aqui"],["See you tomorrow","Hasta mañana","À demain","A domani","Bis morgen","Até amanhã"],["Good morning","Buenos días","Bonjour","Buongiorno","Guten Morgen","Bom dia"],["Where do you live?","¿Dónde vives?","Où habites-tu ?","Dove abiti?","Wo wohnst du?","Onde você mora?"],["red","rojo","rouge","rosso","rot","vermelho"],["blue","azul","bleu","blu","blau","azul"],["family","familia","famille","famiglia","Familie","família"],["friend","amigo","ami","amico","Freund","amigo"],["school","escuela","école","scuola","Schule","escola"],["city","ciudad","ville","città","Stadt","cidade"],["happy","feliz","heureux","felice","glücklich","feliz"],["small","pequeño","petit","piccolo","klein","pequeno"]];const academyLangs=['en-US','es-MX','fr-FR','it-IT','de-DE','pt-BR'];let academyTopic=0,academyRound=0,academyScore=0,academyCurrent=null;const academyTopics=[['📚 Vocabulary','Vocabulario',20,28],['⚡ Verbs','Verbos',0,10],['🕒 Verb tenses','Tiempos verbales',10,14],['🧱 Sentences','Oraciones',14,20],['🎧 Listening','Escuchar',0,28],['🎙️ Speaking','Hablar',0,28]];
 function academy(){app.innerHTML=hero('ACADEMY',ui==='es-MX'?'Academia de idiomas':'Language Academy',nativeNames[ui]+' → '+nativeNames[lang],'🎓')+'<div class="toolbelt">'+makePicker(tr(0),'setUI',ui)+makePicker(tr(1),'setTarget',lang)+'</div><div class="academy-grid">'+academyTopics.map((t,i)=>'<button onclick="academyStart('+i+')">'+(ui==='es-MX'?t[0].split(' ')[0]+' '+t[1]:t[0])+'</button>').join('')+'</div><button class="back" onclick="menu()">← '+tr(5)+'</button>'}
@@ -63,7 +147,7 @@ function academySpeak(){const u=new SpeechSynthesisUtterance(academyCurrent[acad
 function academyNext(){if(academyRound>=5){app.innerHTML=hero('ACADEMY','⭐ '+academyScore+' / 5','Practice complete','🏆')+'<button onclick="academy()">Academy</button>';return}academyRound++;const t=academyTopics[academyTopic],bank=academyRows.slice(t[2],t[3]);academyCurrent=shuffle(bank)[0];const src=academyLangs.indexOf(ui),dst=academyLangs.indexOf(lang),correct=academyCurrent[dst];const options=shuffle([correct,...shuffle([...new Set(academyRows.map(r=>r[dst]).filter(x=>x!==correct))]).slice(0,3)]);app.innerHTML=hero('ACADEMY',ui==='es-MX'?t[1]:t[0],academyRound+' / 5 · '+academyScore+' ✓','🎓')+lwMascot()+'<div class="panel"><h2>'+esc(academyTopic===4?'🎧 Listen / Escucha':academyCurrent[src])+'</h2><button onclick="academySpeak()">🔊 Audio</button><div id="academy-options">'+(academyTopic===5?'<input id="academy-input" placeholder="Type or dictate / Escribe o dicta"><button onclick="academyAnswer(document.getElementById(\'academy-input\').value)">Check</button>':options.map(x=>'<button onclick="academyAnswer(this.textContent)">'+esc(x)+'</button>').join(''))+'</div><p id="academy-feedback"></p><button id="academy-next" hidden onclick="academyNext()">Next / Siguiente →</button></div><button class="back" onclick="academy()">← Academy</button>';if(academyTopic===4)academySpeak()}
 function academyAnswer(value){if(!document.getElementById('academy-next').hidden)return;const correct=academyCurrent[academyLangs.indexOf(lang)],ok=value.trim().toLowerCase()===correct.toLowerCase();if(ok)academyScore++;rememberPractice(academyCurrent,ok);lwReact(ok);document.getElementById('academy-feedback').textContent=(ok?'✓ ':'✗ ')+correct;document.getElementById('academy-next').hidden=false}
 </script><style>.academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.academy-grid button{min-height:86px;background:linear-gradient(135deg,#e8f7ff,#d9f3df);color:#193a46;border:1px solid #a9cdd1;font-weight:800;border-radius:18px}.academy-entry{width:100%;margin:12px 0;background:linear-gradient(120deg,#245c79,#267a65)!important;color:white!important}</style><script>function menu(){menuBase();app.insertAdjacentHTML('afterbegin',premiumHub())}
-function premiumHub(){const es=ui==='es-MX';return '<section class="premium-hub"><div class="premium-kicker">LANGUAGE WORLDS · V17</div><h1>'+(es?'Tu próxima aventura':'Your next adventure')+'</h1><p>'+nativeNames[ui]+' → '+nativeNames[lang]+' · ⭐ '+points()+' XP</p><div class="premium-grid">'+[[es?'Aprender':'Learn','📚','academy()',es?'Palabras y gramática':'Words & grammar'],[es?'Jugar':'Play','🎮','document.querySelector(\' .premium-hub\'.trim()).nextElementSibling.scrollIntoView({behavior:\'smooth\'})',es?'Juegos y aventuras':'Games & adventures'],[es?'Hablar':'Speak','🎙️','academyStart(5)',es?'Practica tu voz':'Speaking practice'],[es?'Explorar':'Explore','🌎','academyStart(3)',es?'Frases cotidianas':'Everyday phrases'],[es?'Progreso':'Progress','🏆','premiumProgress()',es?'Tu experiencia':'Your experience']].map(x=>'<button onclick="'+x[2]+'"><span>'+x[1]+'</span><strong>'+x[0]+'</strong><small>'+x[3]+'</small></button>').join('')+'</div></section>'}
+function premiumHub(){const es=ui==='es-MX';return '<section class="premium-hub"><div class="premium-kicker">LANGUAGE WORLDS · V18</div><h1>'+(es?'Tu próxima aventura':'Your next adventure')+'</h1><p>'+nativeNames[ui]+' → '+nativeNames[lang]+' · ⭐ '+points()+' XP</p><div class="premium-grid">'+[[es?'Aprender':'Learn','📚','academy()',es?'Palabras y gramática':'Words & grammar'],[es?'Jugar':'Play','🎮','document.querySelector(\' .premium-hub\'.trim()).nextElementSibling.scrollIntoView({behavior:\'smooth\'})',es?'Juegos y aventuras':'Games & adventures'],[es?'Hablar':'Speak','🎙️','academyStart(5)',es?'Practica tu voz':'Speaking practice'],[es?'Explorar':'Explore','🌎','academyStart(3)',es?'Frases cotidianas':'Everyday phrases'],[es?'Progreso':'Progress','🏆','premiumProgress()',es?'Tu experiencia':'Your experience']].map(x=>'<button onclick="'+x[2]+'"><span>'+x[1]+'</span><strong>'+x[0]+'</strong><small>'+x[3]+'</small></button>').join('')+'</div></section>'}
 function premiumProgress(){const xp=points(),es=ui==='es-MX';app.innerHTML=hero('LANGUAGE WORLDS',es?'Tu progreso':'Your progress','⭐ '+xp+' XP','🏆')+'<div class="panel"><h2>'+(es?'Nivel de experiencia':'Experience level')+' '+(1+Math.floor(xp/100))+'</h2><progress max="100" value="'+xp%100+'"></progress><p>'+xp%100+' / 100 XP</p><p>'+(es?'Continúa practicando para ganar experiencia.':'Keep practicing to earn experience.')+'</p></div><button onclick="menu()">← '+tr(5)+'</button>'}</script><style>.premium-hub{padding:22px 16px;border-radius:26px;color:white;background:radial-gradient(ellipse at 90% 0%,#458c9b,transparent 60%),linear-gradient(145deg,#142d4b,#24695e);margin-bottom:18px;box-shadow:0 10px 30px #142d4b33}.premium-hub h1{font-size:28px;margin:8px 0;color:white}.premium-kicker{font-size:10px;letter-spacing:2px;color:#c7e7dc}.premium-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.premium-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:#ffffffed;color:#173b49;border:0;border-radius:17px;padding:14px;min-height:100px;text-align:left}.premium-grid button:last-child{grid-column:1/-1;min-height:80px}.premium-grid span{font-size:28px}.premium-grid strong{font-size:18px}.premium-grid small{font-size:12px;font-weight:400}</style><script>
 function reviewKey(){return 'lw-review-'+mode+'-'+ui+'-'+lang}
 function reviewData(){try{return JSON.parse(localStorage.getItem(reviewKey())||'{}')}catch{return {}}}
@@ -87,7 +171,7 @@ if(space){for(let i=0;i<65;i++)art+='<circle cx="'+((i*137)%600)+'" cy="'+((i*71
 art+='</svg>';el.insertAdjacentHTML('afterbegin',art)}
 new MutationObserver(()=>{const el=document.getElementById('lw-mascot');if(el)landscape(el)}).observe(document.getElementById('app'),{childList:true,subtree:true});
 </script>
-<!-- LW v17 (Dash): full-page scene backgrounds + 3D mascot on every screen -->
+<!-- LW v18 (Dash): richer backgrounds, fireworks on correct answers, stronger happy/sad reactions -->
 <style>
 #lw-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #lw-bg svg{width:100%;height:100%;display:block}
@@ -95,26 +179,35 @@ new MutationObserver(()=>{const el=document.getElementById('lw-mascot');if(el)la
 .lw-mascot:has(>canvas)>svg:not(.lw-landscape){display:none!important}
 #lw-bg .cloud{animation:lwBgCloud 26s ease-in-out infinite alternate}
 #lw-bg .star{animation:lwBgStar 2.6s ease-in-out infinite alternate}
+#lw-bg .fly{animation:lwFly 7s ease-in-out infinite alternate}
+#lw-bg .shoot{animation:lwShoot 6s linear infinite}
 @keyframes lwBgCloud{to{transform:translateX(60px)}}
 @keyframes lwBgStar{from{opacity:.2}to{opacity:1}}
+@keyframes lwFly{to{transform:translate(26px,-14px) rotate(6deg)}}
+@keyframes lwShoot{0%{transform:translate(0,0);opacity:0}8%{opacity:1}24%{transform:translate(-200px,115px);opacity:0}100%{transform:translate(-200px,115px);opacity:0}}
 @media(prefers-reduced-motion:reduce){#lw-bg *{animation:none!important}}
 </style>
 <script>
 (function(){
 var KIDS='<svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
-+'<circle cx="520" cy="52" r="30" fill="#ffd94d" opacity=".9"/><circle cx="520" cy="52" r="44" fill="#ffd94d" opacity=".25"/>'
-+'<g class="cloud" fill="#ffffff" opacity=".8"><ellipse cx="110" cy="52" rx="58" ry="15"/><ellipse cx="140" cy="42" rx="34" ry="20"/></g>'
++'<g fill="none" stroke-width="7" opacity=".45"><path d="M-10 130 A 150 150 0 0 1 290 130" stroke="#ff6b6b"/><path d="M8 130 A 132 132 0 0 1 272 130" stroke="#ffa94d"/><path d="M26 130 A 114 114 0 0 1 254 130" stroke="#ffd94d"/></g>'
++'<circle cx="520" cy="52" r="30" fill="#ffd94d" opacity=".9"/><circle cx="520" cy="52" r="46" fill="#ffd94d" opacity=".25"/>'
++'<g class="cloud" fill="#ffffff" opacity=".85"><ellipse cx="110" cy="52" rx="58" ry="15"/><ellipse cx="140" cy="42" rx="34" ry="20"/></g>'
 +'<g class="cloud" fill="#ffffff" opacity=".6"><ellipse cx="330" cy="86" rx="66" ry="14"/><ellipse cx="362" cy="76" rx="36" ry="18"/></g>'
++'<g class="fly"><ellipse cx="205" cy="118" rx="9" ry="5" fill="#c86bff" transform="rotate(-24 205 118)"/><ellipse cx="219" cy="118" rx="9" ry="5" fill="#c86bff" transform="rotate(24 219 118)"/><rect x="209" y="112" width="5" height="13" rx="2.5" fill="#5b3a8c"/></g>'
++'<g class="fly"><ellipse cx="428" cy="92" rx="8" ry="4.5" fill="#ff9f1c" transform="rotate(-24 428 92)"/><ellipse cx="441" cy="92" rx="8" ry="4.5" fill="#ff9f1c" transform="rotate(24 441 92)"/><rect x="432" y="87" width="4.5" height="11" rx="2" fill="#7a4a12"/></g>'
++'<path d="M0 300 Q 140 252 310 288 T 600 282 V400 H0 Z" fill="#7cc47f" opacity=".45"/>'
 +'<path d="M0 318 Q 150 268 320 306 T 600 296 V400 H0 Z" fill="#5da463" opacity=".55"/>'
 +'<path d="M0 352 Q 180 306 360 340 T 600 336 V400 H0 Z" fill="#3e7d46" opacity=".65"/>'
-+'<g fill="#2f6b3a" opacity=".8"><path d="M48 330 l13 -34 13 34 Z"/><path d="M540 322 l12 -30 12 30 Z"/><path d="M492 344 l10 -26 10 26 Z"/></g>'
-+'<g><circle cx="90" cy="372" r="4" fill="#ff8fb2"/><circle cx="150" cy="382" r="4" fill="#ffd94d"/><circle cx="430" cy="376" r="4" fill="#ff8fb2"/><circle cx="500" cy="386" r="4" fill="#ffffff"/></g>'
++'<g fill="#2f6b3a" opacity=".85"><path d="M48 330 l13 -34 13 34 Z"/><path d="M540 322 l12 -30 12 30 Z"/><path d="M492 344 l10 -26 10 26 Z"/><path d="M120 344 l11 -28 11 28 Z"/><path d="M262 330 l10 -25 10 25 Z"/></g>'
++'<g><circle cx="90" cy="372" r="4" fill="#ff8fb2"/><circle cx="150" cy="382" r="4" fill="#ffd94d"/><circle cx="430" cy="376" r="4" fill="#ff8fb2"/><circle cx="500" cy="386" r="4" fill="#ffffff"/><circle cx="230" cy="380" r="4" fill="#ff8fb2"/><circle cx="330" cy="388" r="4" fill="#ffd94d"/><circle cx="36" cy="388" r="4" fill="#ffffff"/><circle cx="566" cy="366" r="4" fill="#ffd94d"/></g>'
 +'</svg>';
 var ADULT='<svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
-+'<circle cx="512" cy="56" r="24" fill="#f4f1de" opacity=".95"/><circle cx="503" cy="50" r="20" fill="#232f4d"/>'
-+'<g fill="#ffffff"><circle class="star" cx="60" cy="40" r="2"/><circle class="star" cx="150" cy="80" r="1.6"/><circle class="star" cx="250" cy="34" r="2.2"/><circle class="star" cx="330" cy="70" r="1.5"/><circle class="star" cx="420" cy="30" r="1.8"/><circle class="star" cx="90" cy="120" r="1.4"/><circle class="star" cx="380" cy="120" r="1.5"/><circle class="star" cx="540" cy="130" r="1.6"/></g>'
-+'<g fill="#141d33" opacity=".92"><rect x="18" y="238" width="52" height="162"/><rect x="84" y="206" width="40" height="194"/><rect x="470" y="220" width="46" height="180"/><rect x="528" y="252" width="56" height="148"/></g>'
-+'<g fill="#ffd94d" opacity=".85"><rect x="30" y="258" width="7" height="9"/><rect x="48" y="282" width="7" height="9"/><rect x="94" y="228" width="7" height="9"/><rect x="482" y="244" width="7" height="9"/><rect x="544" y="276" width="7" height="9"/><rect x="34" y="306" width="7" height="9"/><rect x="492" y="292" width="7" height="9"/></g>'
++'<circle cx="512" cy="56" r="24" fill="#f4f1de" opacity=".95"/><circle cx="503" cy="50" r="20" fill="#232f4d"/><circle cx="512" cy="56" r="40" fill="#f4f1de" opacity=".12"/>'
++'<g fill="#ffffff"><circle class="star" cx="60" cy="40" r="2"/><circle class="star" cx="150" cy="80" r="1.6"/><circle class="star" cx="250" cy="34" r="2.2"/><circle class="star" cx="330" cy="70" r="1.5"/><circle class="star" cx="420" cy="30" r="1.8"/><circle class="star" cx="90" cy="120" r="1.4"/><circle class="star" cx="380" cy="120" r="1.5"/><circle class="star" cx="540" cy="130" r="1.6"/><circle class="star" cx="200" cy="140" r="1.3"/><circle class="star" cx="470" cy="90" r="1.4"/></g>'
++'<g class="shoot"><line x1="430" y1="36" x2="452" y2="24" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><circle cx="430" cy="36" r="2.6" fill="#ffffff"/></g>'
++'<g fill="#141d33" opacity=".92"><rect x="18" y="238" width="52" height="162"/><rect x="84" y="206" width="40" height="194"/><rect x="136" y="252" width="34" height="148"/><rect x="470" y="220" width="46" height="180"/><rect x="528" y="252" width="56" height="148"/><rect x="420" y="262" width="36" height="138"/></g>'
++'<g fill="#ffd94d" opacity=".85"><rect x="30" y="258" width="7" height="9"/><rect x="48" y="282" width="7" height="9"/><rect x="94" y="228" width="7" height="9"/><rect x="482" y="244" width="7" height="9"/><rect x="544" y="276" width="7" height="9"/><rect x="34" y="306" width="7" height="9"/><rect x="492" y="292" width="7" height="9"/><rect x="146" y="272" width="6" height="8"/><rect x="432" y="284" width="6" height="8"/><rect x="100" y="300" width="7" height="9"/></g>'
 +'<path d="M0 336 Q 170 300 340 326 T 600 322 V400 H0 Z" fill="#101a2e" opacity=".9"/>'
 +'</svg>';
 var layer=document.createElement('div');layer.id='lw-bg';document.body.insertBefore(layer,document.body.firstChild);
@@ -131,6 +224,19 @@ function ensureMascot(){
 var pending=false;
 new MutationObserver(function(){if(pending)return;pending=true;setTimeout(function(){pending=false;ensureMascot()},80)}).observe(document.getElementById('app'),{childList:true});
 ensureMascot();
+/* --- Fireworks --- */
+var fxC=document.createElement('canvas');fxC.id='lw-fx';fxC.style.cssText='position:fixed;inset:0;z-index:9999;pointer-events:none';document.body.appendChild(fxC);
+var fx=fxC.getContext('2d'),parts=[],rockets=[],fxRun=false;
+function fxSize(){fxC.width=innerWidth;fxC.height=innerHeight}
+fxSize();addEventListener('resize',fxSize);
+var COLORS=['#ff5964','#ffd23f','#6bf178','#35a7ff','#c86bff','#ff9f1c'];
+function burst(x,y){var c=COLORS[Math.floor(Math.random()*COLORS.length)];for(var i=0;i<70;i++){var a=Math.random()*Math.PI*2,sp=2+Math.random()*5;parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,d:.008+Math.random()*.012,c:c,r:1.5+Math.random()*2})}}
+function rocket(){rockets.push({x:innerWidth*(.15+Math.random()*.7),y:innerHeight+10,vy:-(11+Math.random()*4),vx:(Math.random()-.5)*1.5,ty:innerHeight*(.18+Math.random()*.3)})}
+function fxLoop(){fx.clearRect(0,0,fxC.width,fxC.height);rockets=rockets.filter(function(r){r.x+=r.vx;r.y+=r.vy;fx.fillStyle='#ffffff';fx.fillRect(r.x-1,r.y,3,9);if(r.y<=r.ty){burst(r.x,r.y);return false}return true});parts=parts.filter(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.99;p.vy*=.99;p.l-=p.d;if(p.l<=0)return false;fx.globalAlpha=Math.max(p.l,0);fx.fillStyle=p.c;fx.beginPath();fx.arc(p.x,p.y,p.r,0,7);fx.fill();return true});fx.globalAlpha=1;if(rockets.length||parts.length){requestAnimationFrame(fxLoop)}else{fxRun=false;fx.clearRect(0,0,fxC.width,fxC.height)}}
+window.lwFireworks=function(){for(var i=0;i<4;i++)(function(i){setTimeout(rocket,i*170)})(i);if(!fxRun){fxRun=true;requestAnimationFrame(fxLoop)}};
+if(window.lwReact){var _lwReact=window.lwReact;window.lwReact=function(ok){var m=document.getElementById('lw-mascot');if(m)m.classList.remove(ok?'sad':'happy');_lwReact(ok);if(ok)window.lwFireworks()};}
+var fbBusy=false;
+new MutationObserver(function(){if(fbBusy)return;fbBusy=true;setTimeout(function(){fbBusy=false;var f=document.getElementById('feedback');if(!f)return;if(f.dataset.result==='correct'&&f.dataset.fx!=='1'){f.dataset.fx='1';window.lwFireworks()}else if(f.dataset.result!=='correct'){f.dataset.fx=''}},60)}).observe(document.getElementById('app'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-result']});
 })();
 </script>
 </html>
