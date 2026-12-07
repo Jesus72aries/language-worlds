@@ -111,7 +111,7 @@ function buildChar(kind) {
       else if (kind === 11) { ball(ear, P.body, 0, 0, 0, 0.05, 0.05, 0.05); }
       else { cone(ear, 0xfff2cc, 0, 0.2, -0.04, 0.11, 0.36, -s * 0.3); ball(ear, P.dark, 0, -0.02, 0, 0.13, 0.13, 0.1); }
     }
-    if (kind === 1) { for (const s of [-1, 1]) { const w = ball(A, P.dark, s * 0.62, 1.05, -0.28, 0.44, 0.52, 0.1); w.rotation.z = s * 0.5; w.userData.s = s; wings.push(w); } cone(head, P.dark, 0, 0.66, -0.05, 0.09, 0.26, 0); const rib1 = new T.Mesh(new T.BoxGeometry(0.085, 0.44, 0.018), M(0xd23b3b)); rib1.position.set(-0.085, 0.86, 0.4); rib1.rotation.z = 0.38; rib1.rotation.x = -0.12; A.add(rib1); const rib2 = rib1.clone(); rib2.position.x = 0.085; rib2.rotation.z = -0.38; A.add(rib2); const medal = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.045, 28), new T.MeshStandardMaterial({ color: 0xf6c945, roughness: 0.28, metalness: 0.65 })); medal.position.set(0, 0.6, 0.46); medal.rotation.x = Math.PI / 2 - 0.18; medal.castShadow = true; A.add(medal); ball(A, 0xfff2b0, 0, 0.6, 0.49, 0.05, 0.05, 0.02); }
+    if (kind === 1) { for (const s of [-1, 1]) { const w = ball(A, P.dark, s * 0.62, 1.05, -0.28, 0.44, 0.52, 0.1); w.rotation.z = s * 0.5; w.userData.s = s; wings.push(w); } cone(head, P.dark, 0, 0.66, -0.05, 0.09, 0.26, 0); const rib1 = new T.Mesh(new T.BoxGeometry(0.085, 0.44, 0.018), M(0xd23b3b)); rib1.position.set(-0.09, 1.16, 0.47); rib1.rotation.z = 0.38; rib1.rotation.x = -0.12; A.add(rib1); const rib2 = rib1.clone(); rib2.position.x = 0.09; rib2.rotation.z = -0.38; A.add(rib2); const medal = new T.Mesh(new T.CylinderGeometry(0.17, 0.17, 0.05, 28), new T.MeshStandardMaterial({ color: 0xf6c945, roughness: 0.28, metalness: 0.65 })); medal.position.set(0, 0.98, 0.54); medal.rotation.x = Math.PI / 2 - 0.18; medal.castShadow = true; A.add(medal); ball(A, 0xfff2b0, 0, 0.98, 0.58, 0.06, 0.06, 0.02); }
     if (kind === 4) { for (const a of [-0.35, 0, 0.35]) { const c = cone(head, 0xff5964, a * 0.3, 0.68, -0.08, 0.07, 0.3, -a); c.rotation.x = -0.35; } }
     if (kind === 11) { eyes.forEach((e, i) => { const s = i === 0 ? -1 : 1; ball(head, P.body, s * 0.28, 0.46, 0.24, 0.18, 0.16, 0.16); e.position.set(s * 0.28, 0.52, 0.32); }); brows.forEach((b, i) => { const s = i === 0 ? -1 : 1; b.position.set(s * 0.28, 0.82, 0.26); }); }
     if (kind === 8) { ball(head, P.dark, 0, 0.6, -0.1, 0.17, 0.22, 0.14); ball(head, P.dark, 0, 0.44, -0.3, 0.15, 0.3, 0.12); ball(head, P.dark, 0, 0.18, -0.44, 0.14, 0.32, 0.11); const bl = new T.Mesh(new T.BoxGeometry(0.09, 0.32, 0.02), M(0xffffff)); bl.position.set(0, -0.02, 0.56); bl.rotation.x = 0.15; head.add(bl); }
@@ -247,9 +247,9 @@ window.__lwFlyby = function () {
   try {
     if (flyActive) return;
     const el = document.createElement('div');
-    el.style.cssText = 'position:fixed;top:9%;left:50%;transform:translateX(-50%);width:250px;height:175px;z-index:10002;pointer-events:none';
+    el.style.cssText = 'position:fixed;top:10%;left:50%;transform:translateX(-50%);width:320px;height:224px;z-index:10002;pointer-events:none';
     document.body.appendChild(el);
-    const W = 250, H = 175;
+    const W = 320, H = 224;
     const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, W / H, 0.1, 100);
     camera.position.set(0, 1.7, 6.4); camera.lookAt(0, 1.25, 0);
     const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
@@ -263,7 +263,7 @@ window.__lwFlyby = function () {
     const start = performance.now();
     (function frame(now) {
       if (!flyActive || flyActive.el !== el) return;
-      const t = (now - start) / 1000, dur = 3.1;
+      const t = (now - start) / 1000, dur = 4.4;
       if (t > dur || !el.isConnected) { try { renderer.dispose(); } catch (e) {} el.remove(); if (flyActive && flyActive.el === el) flyActive = null; return; }
       const p = t / dur;
       A.position.x = -3.1 + p * 6.2;
@@ -288,7 +288,7 @@ function academySpeak(){const u=new SpeechSynthesisUtterance(academyCurrent[acad
 function academyNext(){if(academyRound>=5){app.innerHTML=hero('ACADEMY','⭐ '+academyScore+' / 5','Practice complete','🏆')+'<button onclick="academy()">Academy</button>';return}academyRound++;const t=academyTopics[academyTopic],bank=academyRows.slice(t[2],t[3]);academyCurrent=shuffle(bank)[0];const src=academyLangs.indexOf(ui),dst=academyLangs.indexOf(lang),correct=academyCurrent[dst];const options=shuffle([correct,...shuffle([...new Set(academyRows.map(r=>r[dst]).filter(x=>x!==correct))]).slice(0,3)]);app.innerHTML=hero('ACADEMY',ui==='es-MX'?t[1]:t[0],academyRound+' / 5 · '+academyScore+' ✓','🎓')+lwMascot()+'<div class="panel"><h2>'+esc(academyTopic===4?'🎧 Listen / Escucha':academyCurrent[src])+'</h2><button onclick="academySpeak()">🔊 Audio</button><div id="academy-options">'+(academyTopic===5?'<input id="academy-input" placeholder="Type or dictate / Escribe o dicta"><button onclick="academyAnswer(document.getElementById(\'academy-input\').value)">Check</button>':options.map(x=>'<button onclick="academyAnswer(this.textContent)">'+esc(x)+'</button>').join(''))+'</div><p id="academy-feedback"></p><button id="academy-next" hidden onclick="academyNext()">Next / Siguiente →</button></div><button class="back" onclick="academy()">← Academy</button>';if(academyTopic===4)academySpeak()}
 function academyAnswer(value){if(!document.getElementById('academy-next').hidden)return;const correct=academyCurrent[academyLangs.indexOf(lang)],ok=value.trim().toLowerCase()===correct.toLowerCase();if(ok)academyScore++;rememberPractice(academyCurrent,ok);lwReact(ok);document.getElementById('academy-feedback').textContent=(ok?'✓ ':'✗ ')+correct;document.getElementById('academy-next').hidden=false}
 </script><style>.academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}.academy-grid button{min-height:86px;background:linear-gradient(135deg,#e8f7ff,#d9f3df);color:#193a46;border:1px solid #a9cdd1;font-weight:800;border-radius:18px}.academy-entry{width:100%;margin:12px 0;background:linear-gradient(120deg,#245c79,#267a65)!important;color:white!important}</style><script>function menu(){menuBase();app.insertAdjacentHTML('afterbegin',premiumHub())}
-function premiumHub(){const es=ui==='es-MX';return '<section class="premium-hub"><div class="premium-kicker">DRAGUITO · V22</div><h1>'+(es?'Tu próxima aventura':'Your next adventure')+'</h1><p>'+nativeNames[ui]+' → '+nativeNames[lang]+' · ⭐ '+points()+' XP</p><div class="premium-grid">'+[[es?'Aprender':'Learn','📚','academy()',es?'Palabras y gramática':'Words & grammar'],[es?'Jugar':'Play','🎮','document.querySelector(\' .premium-hub\'.trim()).nextElementSibling.scrollIntoView({behavior:\'smooth\'})',es?'Juegos y aventuras':'Games & adventures'],[es?'Hablar':'Speak','🎙️','academyStart(5)',es?'Practica tu voz':'Speaking practice'],[es?'Explorar':'Explore','🌎','academyStart(3)',es?'Frases cotidianas':'Everyday phrases'],[es?'Progreso':'Progress','🏆','premiumProgress()',es?'Tu experiencia':'Your experience']].map(x=>'<button onclick="'+x[2]+'"><span>'+x[1]+'</span><strong>'+x[0]+'</strong><small>'+x[3]+'</small></button>').join('')+'</div></section>'}
+function premiumHub(){const es=ui==='es-MX';return '<section class="premium-hub"><div class="premium-kicker">DRAGUITO · V22.1</div><h1>'+(es?'Tu próxima aventura':'Your next adventure')+'</h1><p>'+nativeNames[ui]+' → '+nativeNames[lang]+' · ⭐ '+points()+' XP</p><div class="premium-grid">'+[[es?'Aprender':'Learn','📚','academy()',es?'Palabras y gramática':'Words & grammar'],[es?'Jugar':'Play','🎮','document.querySelector(\' .premium-hub\'.trim()).nextElementSibling.scrollIntoView({behavior:\'smooth\'})',es?'Juegos y aventuras':'Games & adventures'],[es?'Hablar':'Speak','🎙️','academyStart(5)',es?'Practica tu voz':'Speaking practice'],[es?'Explorar':'Explore','🌎','academyStart(3)',es?'Frases cotidianas':'Everyday phrases'],[es?'Progreso':'Progress','🏆','premiumProgress()',es?'Tu experiencia':'Your experience']].map(x=>'<button onclick="'+x[2]+'"><span>'+x[1]+'</span><strong>'+x[0]+'</strong><small>'+x[3]+'</small></button>').join('')+'</div></section>'}
 function premiumProgress(){const xp=points(),es=ui==='es-MX';app.innerHTML=hero('DRAGUITO',es?'Tu progreso':'Your progress','⭐ '+xp+' XP','🏆')+'<div class="panel"><h2>'+(es?'Nivel de experiencia':'Experience level')+' '+(1+Math.floor(xp/100))+'</h2><progress max="100" value="'+xp%100+'"></progress><p>'+xp%100+' / 100 XP</p><p>'+(es?'Continúa practicando para ganar experiencia.':'Keep practicing to earn experience.')+'</p></div><button onclick="menu()">← '+tr(5)+'</button>'}</script><style>.premium-hub{padding:22px 16px;border-radius:26px;color:white;background:radial-gradient(ellipse at 90% 0%,#458c9b,transparent 60%),linear-gradient(145deg,#142d4b,#24695e);margin-bottom:18px;box-shadow:0 10px 30px #142d4b33}.premium-hub h1{font-size:28px;margin:8px 0;color:white}.premium-kicker{font-size:10px;letter-spacing:2px;color:#c7e7dc}.premium-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.premium-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:#ffffffed;color:#173b49;border:0;border-radius:17px;padding:14px;min-height:100px;text-align:left}.premium-grid button:last-child{grid-column:1/-1;min-height:80px}.premium-grid span{font-size:28px}.premium-grid strong{font-size:18px}.premium-grid small{font-size:12px;font-weight:400}</style><script>
 function reviewKey(){return 'lw-review-'+mode+'-'+ui+'-'+lang}
 function reviewData(){try{return JSON.parse(localStorage.getItem(reviewKey())||'{}')}catch{return {}}}
@@ -359,7 +359,7 @@ function ensureMascot(){
   var app=document.getElementById('app');if(!app||!app.children.length)return;
   if(document.getElementById('lw-mascot'))return;
   if(document.getElementById('question'))return;
-  try{var h=lwMascot();h=h.replace(/data-scene="[^"]*"/,'data-scene="1"');h=h.replace('<p id="lw-mascot-msg"></p>','<p id="lw-mascot-msg">'+(ui==='es-MX'?'¡Hola! Soy Draguito 🐉':"Hi! I'm Draguito 🐉")+'</p>');app.insertAdjacentHTML('afterbegin',h)}catch(e){}
+  try{var h=lwMascot();h=h.replace(/data-scene="[^"]*"/,'data-scene="1"');h=h.replace(/<p id="lw-mascot-msg">[^<]*<\/p>/,'<p id="lw-mascot-msg">'+(ui==='es-MX'?'¡Hola! Soy Draguito 🐉':"Hi! I'm Draguito 🐉")+'</p>');app.insertAdjacentHTML('afterbegin',h)}catch(e){}
 }
 var pending=false;
 new MutationObserver(function(){if(pending)return;pending=true;setTimeout(function(){pending=false;ensureMascot()},80)}).observe(document.getElementById('app'),{childList:true});
@@ -402,7 +402,7 @@ function celebrate(kind){
 var lastHit=0;
 function onQuizEnd(score){
   if(score<3)return;
-  if(window.__lwFlyby)window.__lwFlyby();
+  setTimeout(function(){if(window.__lwFlyby)window.__lwFlyby();},700);
   var s=store(),before=unlockedFor(s.p||0);
   s.p=(s.p||0)+1;save(s);
   var after=unlockedFor(s.p);
